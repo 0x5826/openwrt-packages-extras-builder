@@ -1,5 +1,7 @@
 # OpenWrt Packages Extras 自动构建仓库
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 本仓库通过 GitHub Actions 基于官方 OpenWrt SDK 自动编译 [0x5826/openwrt-packages-extras](https://github.com/0x5826/openwrt-packages-extras) 中的全部软件包，并按 OpenWrt 大版本、包格式与目标架构发布至 GitHub Releases。
 
 ## 发布结构
