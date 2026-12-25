@@ -4,14 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       openwrt_25_ver:
-        description: 'OpenWrt 25.x version (apk + ipk)'
+        description: 'OpenWrt 25.x version (apk + opkg)'
         default: '25.12.6'
-      openwrt_24_ver:
-        description: 'OpenWrt 24.x version (ipk)'
-        default: '24.10.8'
-      openwrt_21_ver:
-        description: 'OpenWrt 21.x version (ipk)'
-        default: '21.02.7'
   schedule:
     - cron: '0 2 * * *'
 
@@ -23,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       main_sha: ${{ steps.upstream.outputs.main_sha }}
-      legacy_sha: ${{ steps.upstream.outputs.legacy_sha }}
       should_build: ${{ steps.upstream.outputs.should_build }}
     steps:
       - name: Check upstream commits and latest release titles
@@ -32,18 +25,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           MAIN_SHA=$(git ls-remote https://github.com/0x5826/openwrt-packages-extras.git refs/heads/main | awk '{print substr($1,1,7)}')
-          LEGACY_SHA=$(git ls-remote https://github.com/0x5826/openwrt-packages-extras.git refs/heads/openwrt-21.02 | awk '{print substr($1,1,7)}')
           echo "main_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
-          echo "legacy_sha=$LEGACY_SHA" >> "$GITHUB_OUTPUT"
 
-          TITLE_25=$(gh release view latest-25.12 --repo "${{ github.repository }}" --json name -q '.name' 2>/dev/null || true)
-          TITLE_24=$(gh release view latest-24.10 --repo "${{ github.repository }}" --json name -q '.name' 2>/dev/null || true)
-          TITLE_21=$(gh release view latest-21.02 --repo "${{ github.repository }}" --json name -q '.name' 2>/dev/null || true)
+          TITLE_APK=$(gh release view latest-apk --repo "${{ github.repository }}" --json name -q '.name' 2>/dev/null || true)
+          TITLE_OPKG=$(gh release view latest-opkg --repo "${{ github.repository }}" --json name -q '.name' 2>/dev/null || true)
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
-             [ "$TITLE_25" != "OpenWrt 25.12 Packages (main:${MAIN_SHA})" ] || \
-             [ "$TITLE_24" != "OpenWrt 24.10 Packages (main:${MAIN_SHA})" ] || \
-             [ "$TITLE_21" != "OpenWrt 21.02 Packages (21.02:${LEGACY_SHA})" ]; then
+             [ "$TITLE_APK" != "OpenWrt 25.12 APK Packages (main:${MAIN_SHA})" ] || \
+             [ "$TITLE_OPKG" != "OpenWrt 25.12 OPKG Packages (main:${MAIN_SHA})" ]; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_build=false" >> "$GITHUB_OUTPUT"
@@ -60,6 +49,7 @@ jobs:
           # OpenWrt 25.12 (APK)
           - openwrt_ver: '25.12.6'
             pkg_format: 'apk'
+            release_bucket: 'apk'
             feed_branch: 'main'
             target: 'x86'
             subtarget: '64'
@@ -68,6 +58,7 @@ jobs:
             runner: 'ubuntu-latest'
           - openwrt_ver: '25.12.6'
             pkg_format: 'apk'
+            release_bucket: 'apk'
             feed_branch: 'main'
             target: 'armsr'
             subtarget: 'armv8'
@@ -76,6 +67,7 @@ jobs:
             runner: 'ubuntu-latest'
           - openwrt_ver: '25.12.6'
             pkg_format: 'apk'
+            release_bucket: 'apk'
             feed_branch: 'main'
             target: 'mediatek'
             subtarget: 'filogic'
@@ -83,9 +75,10 @@ jobs:
             include_noarch: 'false'
             runner: 'ubuntu-latest'
 
-          # OpenWrt 25.12 (IPK)
+          # OpenWrt 25.12 (OPKG / IPK)
           - openwrt_ver: '25.12.6'
             pkg_format: 'ipk'
+            release_bucket: 'opkg'
             feed_branch: 'main'
             target: 'x86'
             subtarget: '64'
@@ -94,6 +87,7 @@ jobs:
             runner: 'ubuntu-latest'
           - openwrt_ver: '25.12.6'
             pkg_format: 'ipk'
+            release_bucket: 'opkg'
             feed_branch: 'main'
             target: 'armsr'
             subtarget: 'armv8'
@@ -102,64 +96,13 @@ jobs:
             runner: 'ubuntu-latest'
           - openwrt_ver: '25.12.6'
             pkg_format: 'ipk'
+            release_bucket: 'opkg'
             feed_branch: 'main'
             target: 'mediatek'
             subtarget: 'filogic'
             arch_label: 'aarch64_cortex-a53'
             include_noarch: 'false'
             runner: 'ubuntu-latest'
-
-          # OpenWrt 24.10 (IPK)
-          - openwrt_ver: '24.10.8'
-            pkg_format: 'ipk'
-            feed_branch: 'main'
-            target: 'x86'
-            subtarget: '64'
-            arch_label: 'x86_64'
-            include_noarch: 'true'
-            runner: 'ubuntu-latest'
-          - openwrt_ver: '24.10.8'
-            pkg_format: 'ipk'
-            feed_branch: 'main'
-            target: 'armsr'
-            subtarget: 'armv8'
-            arch_label: 'aarch64_generic'
-            include_noarch: 'false'
-            runner: 'ubuntu-latest'
-          - openwrt_ver: '24.10.8'
-            pkg_format: 'ipk'
-            feed_branch: 'main'
-            target: 'mediatek'
-            subtarget: 'filogic'
-            arch_label: 'aarch64_cortex-a53'
-            include_noarch: 'false'
-            runner: 'ubuntu-latest'
-
-          # OpenWrt 21.02 (IPK)
-          - openwrt_ver: '21.02.7'
-            pkg_format: 'ipk'
-            feed_branch: 'openwrt-21.02'
-            target: 'x86'
-            subtarget: '64'
-            arch_label: 'x86_64'
-            include_noarch: 'true'
-            runner: 'ubuntu-24.04'
-          - openwrt_ver: '21.02.7'
-            pkg_format: 'ipk'
-            feed_branch: 'openwrt-21.02'
-            target: 'rockchip'
-            subtarget: 'armv8'
-            arch_label: 'aarch64_generic'
-            include_noarch: 'false'
-            runner: 'ubuntu-24.04'
-          - openwrt_ver: '21.02.7'
-            pkg_format: 'ipk'
-            feed_branch: 'openwrt-21.02'
-            target: 'mediatek'
-            subtarget: 'mt7622'
-            arch_label: 'aarch64_cortex-a53'
-            include_noarch: 'false'
-            runner: 'ubuntu-24.04'
 
     steps:
       - name: Free runner disk space
@@ -178,11 +121,7 @@ jobs:
         run: |
           VER="${{ matrix.openwrt_ver }}"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            case "${{ matrix.openwrt_ver }}" in
-              25.*) VER="${{ github.event.inputs.openwrt_25_ver || matrix.openwrt_ver }}" ;;
-              24.*) VER="${{ github.event.inputs.openwrt_24_ver || matrix.openwrt_ver }}" ;;
-              21.*) VER="${{ github.event.inputs.openwrt_21_ver || matrix.openwrt_ver }}" ;;
-            esac
+            VER="${{ github.event.inputs.openwrt_25_ver || matrix.openwrt_ver }}"
           fi
           BASE_URL="https://downloads.openwrt.org/releases/${VER}/targets/${{ matrix.target }}/${{ matrix.subtarget }}"
           SDK_FILE=$(curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "${BASE_URL}/" | grep -oE 'openwrt-sdk-[^"<]+\.tar\.(zst|xz)' | head -n1)
@@ -325,8 +264,8 @@ jobs:
 
       - name: Package artifacts for upload
         run: |
-          SERIES="${{ steps.sdk.outputs.series }}"
-          OUT_DIR="release-assets/${SERIES}"
+          BUCKET="${{ matrix.release_bucket }}"
+          OUT_DIR="release-assets/${BUCKET}"
           mkdir -p "$OUT_DIR"
           PREFIX="openwrt-${{ steps.sdk.outputs.openwrt_ver }}-${{ matrix.feed_branch }}-${{ matrix.pkg_format }}"
           ARCH_LABEL="${{ matrix.arch_label }}"
@@ -351,7 +290,7 @@ jobs:
       - name: Upload job artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: pkgs-${{ matrix.openwrt_ver }}-${{ matrix.feed_branch }}-${{ matrix.pkg_format }}-${{ matrix.arch_label }}
+          name: pkgs-${{ matrix.openwrt_ver }}-${{ matrix.release_bucket }}-${{ matrix.arch_label }}
           path: release-assets/
 
   release:
@@ -365,28 +304,29 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Generate SHA256SUMS and publish per-series rolling Releases
+      - name: Generate SHA256SUMS and publish split apk/opkg rolling Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           shopt -s nullglob
           cd artifacts
-          for series in 25.12 24.10 21.02; do
-            [ -d "$series" ] || continue
+          for bucket in apk opkg; do
+            [ -d "$bucket" ] || continue
             (
-              cd "$series"
-              files=( *.apk *.ipk *.tar.gz )
+              cd "$bucket"
+              if [ "$bucket" = "apk" ]; then
+                files=( *.apk *.tar.gz )
+                LABEL="APK"
+              else
+                files=( *.ipk *.tar.gz )
+                LABEL="OPKG"
+              fi
               [ "${#files[@]}" -gt 0 ] || exit 0
               sha256sum "${files[@]}" > SHA256SUMS.txt
 
-              TAG="latest-${series}"
-              if [ "$series" = "21.02" ]; then
-                TITLE="OpenWrt ${series} Packages (21.02:${{ needs.check-updates.outputs.legacy_sha }})"
-                NOTES="Built from https://github.com/0x5826/openwrt-packages-extras (openwrt-21.02: ${{ needs.check-updates.outputs.legacy_sha }})."
-              else
-                TITLE="OpenWrt ${series} Packages (main:${{ needs.check-updates.outputs.main_sha }})"
-                NOTES="Built from https://github.com/0x5826/openwrt-packages-extras (main: ${{ needs.check-updates.outputs.main_sha }})."
-              fi
+              TAG="latest-${bucket}"
+              TITLE="OpenWrt 25.12 ${LABEL} Packages (main:${{ needs.check-updates.outputs.main_sha }})"
+              NOTES="Built from https://github.com/0x5826/openwrt-packages-extras (main: ${{ needs.check-updates.outputs.main_sha }}) for OpenWrt 25.12 (${LABEL})."
 
               gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
               gh release create "$TAG" "${files[@]}" SHA256SUMS.txt \
